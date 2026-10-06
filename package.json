@@ -1,0 +1,82 @@
+{
+	"name": "redvida-server",
+	"version": "0.1.0",
+	"description": "API de RedVidaMX — Registro Público de Donadores Voluntarios de Células Madre Hematopoyéticas",
+	"main": "./dist/server.js",
+	"private": true,
+	"scripts": {
+		"dev": "tsx watch src/server.ts",
+		"build": "tsc -p tsconfig.json && node scripts/copy-assets.js",
+		"start": "node -r module-alias/register dist/server.js",
+		"typecheck": "tsc --noEmit",
+		"db:migrate": "node scripts/db-migrate.js",
+		"db:status": "node scripts/db-migrate.js --status",
+		"db:dry-run": "node scripts/db-migrate.js --dry-run",
+		"verify:models": "tsx src/scripts/verify-models.ts",
+		"verify:db": "tsx src/scripts/verify-db.ts",
+		"test:curp": "tsx src/scripts/test-curp.ts",
+		"test:hla": "tsx src/scripts/test-hla-parser.ts",
+		"test:matching": "tsx src/scripts/test-matching.ts",
+		"sincronizar:borrador": "tsx src/scripts/sincronizar-borrador.ts",
+		"separar:faq": "tsx src/scripts/separar-faq.ts",
+		"seed:propuesta": "tsx src/scripts/seed-propuesta.ts",
+		"seed:usuarios": "tsx src/scripts/seed-usuarios-prueba.ts",
+		"retencion:reporte": "tsx src/scripts/reporte-retencion.ts",
+		"docs:openapi": "python3 scripts/generar-openapi.py",
+		"carga:sembrar": "tsx src/scripts/carga/sembrar.ts",
+		"carga": "tsx src/scripts/carga/ejecutar.ts",
+		"cifrado:migrar": "tsx src/scripts/migrar-cifrado.ts",
+		"cifrado:llave": "tsx -e \"import(process.cwd()+'/src/core/utils/cifrado.ts').then(m=>console.log(m.generarLlave()))\""
+	},
+	"_moduleAliases": {
+		"@": "dist"
+	},
+	"engines": {
+		"node": ">=24 <25"
+	},
+	"author": "Julio Iván Mariscal Bautista",
+	"license": "UNLICENSED",
+	"packageManager": "pnpm@10.13.1",
+	"pnpm": {
+		"onlyBuiltDependencies": [
+			"esbuild"
+		]
+	},
+	"dependencies": {
+		"bcryptjs": "^3.0.2",
+		"cors": "^2.8.5",
+		"dotenv": "^16.5.0",
+		"express": "^5.1.0",
+		"express-fileupload": "^1.5.1",
+		"express-rate-limit": "^7.5.1",
+		"fast-xml-parser": "^5.10.1",
+		"helmet": "^8.1.0",
+		"jsonwebtoken": "^9.0.2",
+		"module-alias": "^2.2.3",
+		"mssql": "^11.0.2",
+		"nodemailer": "^7.0.3",
+		"otplib": "^13.4.1",
+		"pdf-lib": "^1.17.1",
+		"qrcode": "^1.5.4",
+		"sanitize-html": "^2.17.6",
+		"sequelize": "^6.37.7",
+		"sharp": "^0.35.3",
+		"tedious": "^18.6.2",
+		"xlsx": "^0.18.5",
+		"zod": "^4.4.3"
+	},
+	"devDependencies": {
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5.0.1",
+		"@types/express-fileupload": "^1.5.1",
+		"@types/jsonwebtoken": "^9.0.9",
+		"@types/node": "^24.13.3",
+		"@types/nodemailer": "^6.4.17",
+		"@types/qrcode": "^1.5.6",
+		"@types/sanitize-html": "^2.16.1",
+		"autocannon": "^8.0.0",
+		"cross-env": "^7.0.3",
+		"tsx": "^4.20.3",
+		"typescript": "^5.9.3"
+	}
+}

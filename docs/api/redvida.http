@@ -1,0 +1,512 @@
+###############################################################################
+# RedVidaMX · Colección de API v1
+###############################################################################
+# Formato REST Client / Thunder Client. Versionada en el repo a propósito: es
+# el contrato que consume `redvida-webapp` en el Sprint 3.
+#
+# Ejecutar en orden dentro de cada bloque: el alta produce el `donador_id` y el
+# `codigo_registro` que usan las peticiones siguientes.
+#
+# Sin SMTP configurado, el OTP se imprime en la consola del servidor:
+#   [otp] correo no enviado — código para <email>: 123456
+###############################################################################
+
+@host = http://localhost:3000/v1
+@contentType = application/json
+
+# Rellenar tras ejecutar "Alta de donador"
+@donadorId = 1
+@codigoRegistro = RVMX-XXXXXXXXXXXX
+@email = mario.prueba@ejemplo.mx
+@otp = 000000
+
+
+###############################################################################
+# Salud
+###############################################################################
+
+### Estado del servicio
+GET {{host}}/health
+
+
+###############################################################################
+# Catálogos · RV-2.1
+###############################################################################
+
+### Sexo
+GET {{host}}/catalogos/sexo
+
+### Estado civil
+GET {{host}}/catalogos/estado_civil
+
+### Escolaridad
+GET {{host}}/catalogos/escolaridad
+
+### Ocupación
+GET {{host}}/catalogos/ocupacion
+
+### Países
+GET {{host}}/catalogos/pais
+
+### Loci HLA (con los flags de 8/8, 10/10 y 12/12)
+GET {{host}}/catalogos/locus_hla
+
+### Motivos de inelegibilidad
+GET {{host}}/catalogos/motivo_inelegibilidad
+
+### Establecimientos de salud (CLUES)
+GET {{host}}/catalogos/clues
+
+### Select dependiente: estados de un país
+GET {{host}}/catalogos/paises/1/estados
+
+### Select dependiente: municipios de un estado
+GET {{host}}/catalogos/estados/1/municipios
+
+### ERROR · catálogo inexistente → 404 con la lista de disponibles
+GET {{host}}/catalogos/no-existe
+
+
+###############################################################################
+# Alta de donador · RV-2.3
+###############################################################################
+
+### Alta válida → 201 { id, codigo_registro, estatus: "pre_registro" }
+# Dispara el envío del OTP. Cambiar el correo en cada corrida: es único.
+POST {{host}}/donadores
+Content-Type: {{contentType}}
+
+{
+  "nombre": "MARIO",
+  "apellido_pat": "MENDOZA",
+  "apellido_mat": "LOPEZ",
+  "fecha_nacimiento": "1983-05-14",
+  "sexo_id": 1,
+  "curp": "MELM830514HJCNPR04",
+  "email": "{{email}}",
+  "celular": "3312345678",
+  "direccion": "Av. Hospital 278, Col. El Retiro",
+  "codigo_postal": "44280",
+  "pais_id": 1,
+  "estado_id": 1
+}
+
+### ERROR · correo repetido → 409
+POST {{host}}/donadores
+Content-Type: {{contentType}}
+
+{
+  "nombre": "MARIO",
+  "apellido_pat": "MENDOZA",
+  "apellido_mat": "LOPEZ",
+  "fecha_nacimiento": "1983-05-14",
+  "sexo_id": 1,
+  "curp": "MELM830514HJCNPR04",
+  "email": "{{email}}"
+}
+
+### ERROR · menor de 18 → 400 con la edad calculada en el mensaje
+POST {{host}}/donadores
+Content-Type: {{contentType}}
+
+{
+  "nombre": "ANA",
+  "apellido_pat": "GOMEZ",
+  "apellido_mat": "RUIZ",
+  "fecha_nacimiento": "2015-01-01",
+  "sexo_id": 2,
+  "curp": "GORA150101MJCMZN08",
+  "email": "menor@ejemplo.mx"
+}
+
+### ERROR · payload vacío → 400 con TODOS los errores en `cause`, no solo el primero
+POST {{host}}/donadores
+Content-Type: {{contentType}}
+
+{}
+
+### ERROR · la CURP no concuerda con el sexo seleccionado → 400
+POST {{host}}/donadores
+Content-Type: {{contentType}}
+
+{
+  "nombre": "MARIO",
+  "apellido_pat": "MENDOZA",
+  "apellido_mat": "LOPEZ",
+  "fecha_nacimiento": "1983-05-14",
+  "sexo_id": 2,
+  "curp": "MELM830514HJCNPR04",
+  "email": "incoherente@ejemplo.mx"
+}
+
+### ERROR · la CURP no concuerda con la fecha de nacimiento → 400
+POST {{host}}/donadores
+Content-Type: {{contentType}}
+
+{
+  "nombre": "MARIO",
+  "apellido_pat": "MENDOZA",
+  "apellido_mat": "LOPEZ",
+  "fecha_nacimiento": "1990-01-01",
+  "sexo_id": 1,
+  "curp": "MELM830514HJCNPR04",
+  "email": "fecha@ejemplo.mx"
+}
+
+
+###############################################################################
+# Verificación por OTP · RV-2.4
+###############################################################################
+
+### Reenviar código
+# Responde igual exista o no el correo: no debe servir para averiguar
+# qué correos están registrados.
+POST {{host}}/donadores/request-otp
+Content-Type: {{contentType}}
+
+{ "email": "{{email}}" }
+
+### ERROR · código incorrecto → 400 (incrementa el contador de intentos)
+POST {{host}}/donadores/verify-otp
+Content-Type: {{contentType}}
+
+{ "email": "{{email}}", "otp": "000000" }
+
+### Código correcto → 200, estatus pasa a "verificado"
+POST {{host}}/donadores/verify-otp
+Content-Type: {{contentType}}
+
+{ "email": "{{email}}", "otp": "{{otp}}" }
+
+### ERROR · formato de código inválido → 400
+POST {{host}}/donadores/verify-otp
+Content-Type: {{contentType}}
+
+{ "email": "{{email}}", "otp": "12" }
+
+### ERROR · repetir 5 veces un código incorrecto → 429 y el OTP se quema
+
+
+###############################################################################
+# Elegibilidad · RV-2.5
+###############################################################################
+
+### Cuestionario vigente
+# El frontend renderiza desde aquí: una sola fuente de verdad para las preguntas.
+GET {{host}}/donadores/elegibilidad/cuestionario
+
+### APTO · todas las respuestas en false → estatus "elegible"
+POST {{host}}/donadores/elegibilidad
+Content-Type: {{contentType}}
+
+{
+  "donador_id": {{donadorId}},
+  "respuestas": {
+    "cancer_hematologico": false,
+    "vih": false,
+    "hepatitis_b_c": false,
+    "diabetes_insulina": false,
+    "cardiopatia_severa": false,
+    "drogas_intravenosas": false,
+    "embarazo": false,
+    "cirugia_mayor": false,
+    "tatuajes_perforacion": false,
+    "transfusion": false,
+    "vacunas_recientes": false,
+    "tratamiento_dental": false
+  }
+}
+
+### NO APTO TEMPORAL · tatuaje reciente → bloqueado 12 meses desde la fecha del evento
+POST {{host}}/donadores/elegibilidad
+Content-Type: {{contentType}}
+
+{
+  "donador_id": {{donadorId}},
+  "respuestas": {
+    "cancer_hematologico": false,
+    "vih": false,
+    "hepatitis_b_c": false,
+    "diabetes_insulina": false,
+    "cardiopatia_severa": false,
+    "drogas_intravenosas": false,
+    "embarazo": false,
+    "cirugia_mayor": false,
+    "tatuajes_perforacion": true,
+    "transfusion": false,
+    "vacunas_recientes": false,
+    "tratamiento_dental": false
+  },
+  "fechas_evento": { "tatuajes_perforacion": "2026-06-01" }
+}
+
+### NO APTO PERMANENTE · antecedente de cáncer hematológico → estatus "suspendido"
+POST {{host}}/donadores/elegibilidad
+Content-Type: {{contentType}}
+
+{
+  "donador_id": {{donadorId}},
+  "respuestas": {
+    "cancer_hematologico": true,
+    "vih": false,
+    "hepatitis_b_c": false,
+    "diabetes_insulina": false,
+    "cardiopatia_severa": false,
+    "drogas_intravenosas": false,
+    "embarazo": false,
+    "cirugia_mayor": false,
+    "tatuajes_perforacion": false,
+    "transfusion": false,
+    "vacunas_recientes": false,
+    "tratamiento_dental": false
+  }
+}
+
+### ERROR · diferimiento sin fecha del evento → 400 pidiendo la fecha
+POST {{host}}/donadores/elegibilidad
+Content-Type: {{contentType}}
+
+{
+  "donador_id": {{donadorId}},
+  "respuestas": {
+    "cancer_hematologico": false,
+    "vih": false,
+    "hepatitis_b_c": false,
+    "diabetes_insulina": false,
+    "cardiopatia_severa": false,
+    "drogas_intravenosas": false,
+    "embarazo": false,
+    "cirugia_mayor": true,
+    "tatuajes_perforacion": false,
+    "transfusion": false,
+    "vacunas_recientes": false,
+    "tratamiento_dental": false
+  }
+}
+
+### ERROR · cuestionario incompleto → 400 listando cada pregunta faltante
+POST {{host}}/donadores/elegibilidad
+Content-Type: {{contentType}}
+
+{
+  "donador_id": {{donadorId}},
+  "respuestas": { "vih": false }
+}
+
+### Última evaluación registrada (el histórico nunca se sobrescribe)
+GET {{host}}/donadores/elegibilidad/actual?donador_id={{donadorId}}
+
+
+###############################################################################
+# Consulta pública de avance
+###############################################################################
+
+### Estatus por código de registro
+# Devuelve solo el avance: ni nombre, ni correo, ni CURP. Quien tiene el código
+# no necesariamente es el titular.
+GET {{host}}/donadores/estatus/{{codigoRegistro}}
+
+### ERROR · código inexistente → 404
+GET {{host}}/donadores/estatus/RVMX-AAAAAAAAAAAA
+
+
+###############################################################################
+# Administración
+###############################################################################
+
+### Activar / desactivar donador
+# ⚠️ TODO(RV-8.1): esta ruta aún NO exige autenticación. El middleware
+# verifyToken + requireRole("admin") llega en el Sprint 8. Hasta entonces no
+# debe exponerse fuera de la red interna.
+PATCH {{host}}/donadores/{{donadorId}}/activar
+Content-Type: {{contentType}}
+
+{ "activo": true }
+
+
+###############################################################################
+# Consentimiento informado · RV-4.1
+###############################################################################
+
+### Documento vigente + su hash
+# El `hash` debe devolverse tal cual al firmar. Si no coincide con el del
+# servidor, el documento cambió mientras la persona leía y se responde 409.
+GET {{host}}/consentimiento/vigente
+
+### Firmar el consentimiento → 201
+# `acepta` y `acepta_aviso` deben ser booleanos `true`. La cadena "true" se
+# rechaza a propósito: el consentimiento expreso no admite interpretación.
+POST {{host}}/consentimiento/aceptar
+Content-Type: {{contentType}}
+
+{
+  "donador_id": {{donadorId}},
+  "version": "v1",
+  "hash_documento": "PEGAR_EL_HASH_DE_LA_PETICION_ANTERIOR",
+  "acepta": true,
+  "acepta_aviso": true,
+  "firma_base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+}
+
+### ERROR · hash que no corresponde al documento → 409
+POST {{host}}/consentimiento/aceptar
+Content-Type: {{contentType}}
+
+{
+  "donador_id": {{donadorId}},
+  "version": "v1",
+  "hash_documento": "0000000000000000000000000000000000000000000000000000000000000000",
+  "acepta": true,
+  "acepta_aviso": true
+}
+
+### ERROR · sin aceptar el aviso de privacidad → 400
+POST {{host}}/consentimiento/aceptar
+Content-Type: {{contentType}}
+
+{
+  "donador_id": {{donadorId}},
+  "version": "v1",
+  "hash_documento": "PEGAR_EL_HASH",
+  "acepta": true,
+  "acepta_aviso": false
+}
+
+### ERROR · firmar dos veces la misma versión → 409
+
+### Historial de consentimientos del donador
+GET {{host}}/consentimiento/{{donadorId}}
+
+### Descargar la constancia en PDF
+# Verifica el SHA-256 del archivo antes de entregarlo: si el PDF en disco fue
+# alterado responde 409 en vez de servirlo.
+GET {{host}}/consentimiento/constancia/1
+
+
+###############################################################################
+# Cumplimiento normativo · RV-4.5
+###############################################################################
+
+### Aviso de privacidad vigente
+# ⚠️ TEXTO PROVISIONAL: depende del bloqueante B-1. Ver BLOQUEANTES.md
+GET {{host}}/cumplimiento/aviso-privacidad
+
+
+###############################################################################
+# Anti-bot · RV-4.6
+###############################################################################
+
+### Honeypot: alta con el campo señuelo relleno
+# Responde 201 con datos sintéticos y NO escribe en la base. Se finge el éxito
+# a propósito: un 400 le diría al bot qué campo lo delató.
+POST {{host}}/donadores
+Content-Type: {{contentType}}
+
+{
+  "nombre": "BOT",
+  "apellido_pat": "SPAM",
+  "fecha_nacimiento": "1990-01-01",
+  "sexo_id": 1,
+  "curp": "XXXX900101HJCXXX00",
+  "email": "bot@spam.mx",
+  "sitio_web": "http://spam.example"
+}
+
+
+###############################################################################
+# Ingesta HLA/NGS · RV-5.2 / RV-5.3
+###############################################################################
+# ⚠️ TODO(RV-8.1): estas rutas aún NO exigen autenticación. Exponen perfiles
+# genéticos (seudonimizados, pero datos sensibles). No exponer fuera de red
+# interna hasta el Sprint 8.
+#
+# El recorrido completo se ejecuta con: bash docs/api/e2e-hla.sh
+
+### Carga de un lote (multipart, campo `archivo`)
+# Un lote que falla la validación responde 200 con estatus "fallido" y el
+# detalle de errores: la petición se procesó bien, el archivo es el que no sirve.
+# Solo un lote cargado responde 201.
+POST {{host}}/hla/lotes
+Content-Type: multipart/form-data; boundary=----RedVida
+
+------RedVida
+Content-Disposition: form-data; name="archivo"; filename="tipificaciones.csv"
+Content-Type: text/csv
+
+codigo_registro,locus,alelo_1,alelo_2,metodo,laboratorio,fecha
+{{codigoRegistro}},A,HLA-A*02:01:01:01,A*11:01,NGS,Lab Central,15/07/2026
+{{codigoRegistro}},B,B*07:02,B*08:01,NGS,Lab Central,15/07/2026
+{{codigoRegistro}},C,Cw*07:01,C*07:02,NGS,Lab Central,15/07/2026
+{{codigoRegistro}},DRB1,DRB1*15:01,DRB1*03:01,NGS,Lab Central,15/07/2026
+{{codigoRegistro}},DQB1,DQB1*06:02,DQB1*02:01,NGS,Lab Central,15/07/2026
+------RedVida--
+
+### ERROR · reintentar el mismo archivo → 409 por idempotencia (hash)
+
+### Listado de lotes
+GET {{host}}/hla/lotes?limit=10
+
+### Detalle de un lote
+GET {{host}}/hla/lotes/1
+
+### Errores de un lote rechazado
+# Devuelve línea, código, locus, campo y qué corregir. Es lo que consume la
+# tabla del panel y la exportación a Excel.
+GET {{host}}/hla/lotes/1/errores
+
+### Perfil HLA de un donador
+# Solo datos genéticos: se identifica por código, nunca por identidad.
+GET {{host}}/hla/donador/{{codigoRegistro}}
+
+### Captura manual de un locus
+POST {{host}}/hla/donador/{{codigoRegistro}}
+Content-Type: {{contentType}}
+
+{
+  "locus": "DPB1",
+  "alelo_1": "DPB1*04:01",
+  "alelo_2": "DPB1*02:01",
+  "metodo": "SSO",
+  "laboratorio": "Captura manual"
+}
+
+### Cadena de custodia completa: perfil → lote → muestra → establecimiento
+GET {{host}}/hla/donador/{{codigoRegistro}}/trazabilidad
+
+
+###############################################################################
+# Trazabilidad de muestra (NOM-253) · RV-5.4
+###############################################################################
+
+### Registro de la toma
+POST {{host}}/muestras
+Content-Type: {{contentType}}
+
+{
+  "codigo_registro": "{{codigoRegistro}}",
+  "folio_muestra": "M-0001",
+  "tipo_muestra": "hisopo_bucal",
+  "responsable_toma": "Enf. García",
+  "laboratorio_destino": "Lab Central"
+}
+
+### Avance de la cadena: tomada → enviada → recibida → procesada
+PATCH {{host}}/muestras/M-0001/estatus
+Content-Type: {{contentType}}
+
+{ "estatus": "enviada" }
+
+### ERROR · saltarse un paso de la cadena → 409 indicando qué sí se admite
+PATCH {{host}}/muestras/M-0001/estatus
+Content-Type: {{contentType}}
+
+{ "estatus": "procesada" }
+
+### ERROR · rechazo sin motivo → 400
+PATCH {{host}}/muestras/M-0001/estatus
+Content-Type: {{contentType}}
+
+{ "estatus": "rechazada" }
+
+### Muestras de un donador
+GET {{host}}/muestras/donador/{{codigoRegistro}}

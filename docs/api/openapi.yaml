@@ -1,0 +1,1317 @@
+openapi: "3.1.0"
+info:
+  title: "RedVidaMX"
+  version: "1.0.0"
+  description: |
+      Registro Público de Donadores Voluntarios de Células Madre Hematopoyéticas.
+      
+      Todas las respuestas comparten el mismo sobre `{label, message, status, data, cause, name}`.
+      Los errores de validación devuelven la lista completa de campos en `cause`, no el primero.
+      
+      **Los resultados de compatibilidad devuelven códigos de registro, nunca identidades.** Levantar el seudónimo requiere el permiso `donador:reveal` y queda auditado.
+  contact:
+    name: "Julio Iván Mariscal Bautista"
+servers:
+  - url: "https://redvidamx.mx/v1"
+    description: "Producción"
+  - url: "http://localhost:3000/v1"
+    description: "Desarrollo"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: "http"
+      scheme: "bearer"
+      bearerFormat: "JWT"
+  schemas:
+    Sobre:
+      type: "object"
+      properties:
+        label:
+          type: "string"
+        message:
+          type: "string"
+        status:
+          type: "integer"
+        data: {}
+        cause: {}
+        name:
+          type: "string"
+    ErrorCampo:
+      type: "object"
+      properties:
+        campo:
+          type: "string"
+        mensaje:
+          type: "string"
+  responses:
+    Ok:
+      description: "Correcto"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Sobre"
+    Creado:
+      description: "Recurso creado"
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Sobre"
+    Invalido:
+      description: "Datos inválidos. `cause` trae la lista completa de campos."
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Sobre"
+    SinSesion:
+      description: "Sin sesión o token expirado"
+    SinPermiso:
+      description: "Con sesión pero sin el permiso. `cause.permiso_requerido` lo nombra. La negativa queda auditada."
+paths:
+  "/admin/auditoria":
+    get:
+      tags:
+        - "Panel administrativo"
+      summary: "Bitácora de auditoría, con filtros."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `admin:audit`"
+  "/admin/auditoria/exportar":
+    get:
+      tags:
+        - "Panel administrativo"
+      summary: "Exporta la bitácora a CSV. La descarga queda auditada."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `admin:audit`"
+  "/admin/auditoria/facetas":
+    get:
+      tags:
+        - "Panel administrativo"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `admin:audit`"
+  "/admin/dashboard":
+    get:
+      tags:
+        - "Panel administrativo"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `dashboard:read` o `donador:read`"
+  "/admin/donadores":
+    get:
+      tags:
+        - "Panel administrativo"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `donador:read`"
+  "/admin/donadores/{codigo}":
+    get:
+      tags:
+        - "Panel administrativo"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "codigo"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `donador:read`"
+  "/admin/donadores/{codigo}/estatus":
+    patch:
+      tags:
+        - "Panel administrativo"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "codigo"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `donador:write`"
+  "/arco":
+    get:
+      tags:
+        - "Derechos ARCO"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `arco:read`"
+  "/arco/derechos":
+    get:
+      tags:
+        - "Derechos ARCO"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+  "/arco/resumen":
+    get:
+      tags:
+        - "Derechos ARCO"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `arco:read`"
+  "/arco/solicitud":
+    post:
+      tags:
+        - "Derechos ARCO"
+      summary: "Presenta una solicitud ARCO. Pública. Devuelve folio y plazo legal."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/arco/solicitud/{folio}":
+    get:
+      tags:
+        - "Derechos ARCO"
+      summary: "Estado de una solicitud por folio. No revela quién la presentó."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+      parameters:
+        - name: "folio"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+  "/arco/{id}":
+    patch:
+      tags:
+        - "Derechos ARCO"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `arco:resolve`"
+  "/arco/{id}/revocar":
+    post:
+      tags:
+        - "Derechos ARCO"
+      summary: "Procesa una revocación de consentimiento. Efecto en cascada inmediato."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `arco:resolve`"
+  "/auth/cambiar-password":
+    post:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        201:
+          $ref: "#/components/responses/Creado"
+      security:
+        - bearerAuth: []
+  "/auth/login":
+    post:
+      tags:
+        - "Autenticación"
+      summary: "Inicia sesión. Devuelve la sesión, o un desafío de segundo factor."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/auth/logout":
+    post:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/auth/mfa/codigos":
+    post:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        201:
+          $ref: "#/components/responses/Creado"
+      security:
+        - bearerAuth: []
+  "/auth/mfa/confirmar":
+    post:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/auth/mfa/desactivar":
+    post:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        201:
+          $ref: "#/components/responses/Creado"
+      security:
+        - bearerAuth: []
+  "/auth/mfa/enrolar":
+    post:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/auth/mfa/estado":
+    get:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+      security:
+        - bearerAuth: []
+  "/auth/mfa/verificar":
+    post:
+      tags:
+        - "Autenticación"
+      summary: "Segundo paso del inicio de sesión."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/auth/perfil":
+    get:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+      security:
+        - bearerAuth: []
+  "/auth/politica-password":
+    get:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+  "/auth/refresh":
+    post:
+      tags:
+        - "Autenticación"
+      summary: "Rota el refresh token. Reutilizar uno ya rotado revoca toda la cadena."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/auth/validar-password":
+    post:
+      tags:
+        - "Autenticación"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/catalogos/estados/{estadoId}/municipios":
+    get:
+      tags:
+        - "Catálogos"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+      parameters:
+        - name: "estadoId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+  "/catalogos/paises/{paisId}/estados":
+    get:
+      tags:
+        - "Catálogos"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+      parameters:
+        - name: "paisId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+  "/catalogos/{tipo}":
+    get:
+      tags:
+        - "Catálogos"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+      parameters:
+        - name: "tipo"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+  "/cms/bloques/{bloqueId}":
+    patch:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "bloqueId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:write`"
+    delete:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "bloqueId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:write`"
+  "/cms/media":
+    get:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:read`"
+    post:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:write`"
+  "/cms/media/{id}":
+    delete:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:write`"
+  "/cms/paginas":
+    get:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:read`"
+  "/cms/paginas/{id}/bloques":
+    get:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:read`"
+    post:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:write`"
+  "/cms/paginas/{id}/orden":
+    patch:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:write`"
+  "/cms/paginas/{id}/publicar":
+    post:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:publish`"
+  "/cms/paginas/{id}/revertir/{versionId}":
+    post:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "versionId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:publish`"
+  "/cms/paginas/{id}/versiones":
+    get:
+      tags:
+        - "CMS"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `cms:read`"
+  "/compatibilidad/buscar":
+    post:
+      tags:
+        - "Compatibilidad"
+      summary: "Busca donadores compatibles. Devuelve códigos, nunca identidades."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `busqueda:execute`"
+  "/compatibilidad/historial":
+    get:
+      tags:
+        - "Compatibilidad"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `busqueda:read`"
+  "/compatibilidad/revelar/{codigo}":
+    post:
+      tags:
+        - "Compatibilidad"
+      summary: "Revela la identidad tras un resultado. Exige justificación y queda auditado."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      parameters:
+        - name: "codigo"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `donador:reveal`"
+  "/compatibilidad/{busquedaId}":
+    get:
+      tags:
+        - "Compatibilidad"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "busquedaId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `busqueda:read`"
+  "/consentimiento/aceptar":
+    post:
+      tags:
+        - "Consentimiento"
+      summary: "Registra el consentimiento firmado. Genera la constancia en PDF."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/consentimiento/constancia/{id}":
+    get:
+      tags:
+        - "Consentimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+  "/consentimiento/vigente":
+    get:
+      tags:
+        - "Consentimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+  "/consentimiento/{donadorId}":
+    get:
+      tags:
+        - "Consentimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+      parameters:
+        - name: "donadorId"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+  "/cumplimiento/aviso-privacidad":
+    get:
+      tags:
+        - "Cumplimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+  "/cumplimiento/estado":
+    get:
+      tags:
+        - "Cumplimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `admin:audit` o `cms:read`"
+  "/cumplimiento/plazo-arco":
+    get:
+      tags:
+        - "Cumplimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+  "/cumplimiento/retencion/aplicar":
+    post:
+      tags:
+        - "Cumplimiento"
+      summary: "Aplica una política de retención. Exige una simulación previa."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `admin:audit`"
+  "/cumplimiento/retencion/historial":
+    get:
+      tags:
+        - "Cumplimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `admin:audit`"
+  "/cumplimiento/retencion/politicas":
+    get:
+      tags:
+        - "Cumplimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `admin:audit`"
+  "/cumplimiento/retencion/politicas/{id}/simular":
+    post:
+      tags:
+        - "Cumplimiento"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `admin:audit`"
+  "/donadores":
+    post:
+      tags:
+        - "Donadores"
+      summary: "Alta de un donador. Devuelve el código de registro y envía el OTP al correo."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/donadores/elegibilidad":
+    post:
+      tags:
+        - "Donadores"
+      summary: "Evalúa la elegibilidad. Devuelve apto, diferimiento temporal o descarte permanente."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/donadores/elegibilidad/actual":
+    get:
+      tags:
+        - "Donadores"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+  "/donadores/elegibilidad/cuestionario":
+    get:
+      tags:
+        - "Donadores"
+      summary: "Preguntas de elegibilidad vigentes."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+  "/donadores/estatus/{codigo}":
+    get:
+      tags:
+        - "Donadores"
+      summary: "Avance del registro. Consulta pública por código."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+      parameters:
+        - name: "codigo"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+  "/donadores/request-otp":
+    post:
+      tags:
+        - "Donadores"
+      summary: "Reenvía el código de verificación."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/donadores/verify-otp":
+    post:
+      tags:
+        - "Donadores"
+      summary: "Verifica el correo con el código recibido."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        201:
+          $ref: "#/components/responses/Creado"
+  "/donadores/{id}/activar":
+    patch:
+      tags:
+        - "Donadores"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `donador:write`"
+  "/hla/donador/{codigo}":
+    get:
+      tags:
+        - "HLA"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "codigo"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `hla:read`"
+    post:
+      tags:
+        - "HLA"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      parameters:
+        - name: "codigo"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `hla:write`"
+  "/hla/donador/{codigo}/trazabilidad":
+    get:
+      tags:
+        - "HLA"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "codigo"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `hla:read`"
+  "/hla/lotes":
+    post:
+      tags:
+        - "HLA"
+      summary: "Carga un lote de tipificaciones (CSV o XLSX). Idempotente por hash del contenido."
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+        201:
+          $ref: "#/components/responses/Creado"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `hla:upload`"
+    get:
+      tags:
+        - "HLA"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `hla:read`"
+  "/hla/lotes/{id}":
+    get:
+      tags:
+        - "HLA"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `hla:read`"
+  "/hla/lotes/{id}/errores":
+    get:
+      tags:
+        - "HLA"
+      summary: ""
+      responses:
+        200:
+          $ref: "#/components/responses/Ok"
+        400:
+          $ref: "#/components/responses/Invalido"
+        401:
+          $ref: "#/components/responses/SinSesion"
+        403:
+          $ref: "#/components/responses/SinPermiso"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      security:
+        - bearerAuth: []
+      description: "Permiso requerido: `hla:read`"
