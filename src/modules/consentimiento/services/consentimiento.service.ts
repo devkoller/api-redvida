@@ -8,6 +8,7 @@ import { Mailer } from "@/core"
 import { folioCita, hhmm } from "@/modules/citas/services/citas.service"
 import { plantillaConstancia } from "./correo.templates"
 import { generarConstancia } from "./constancia-pdf.service"
+import { generarPdfConsentimiento } from "./consentimiento-pdf.service"
 import { obtenerDocumento } from "./documento.service"
 
 /**
@@ -68,6 +69,7 @@ class ConsentimientoService {
 		this.aceptar = this.aceptar.bind(this)
 		this.historialPorDonador = this.historialPorDonador.bind(this)
 		this.obtenerConstancia = this.obtenerConstancia.bind(this)
+		this.pdfConsentimiento = this.pdfConsentimiento.bind(this)
 	}
 
 	/** Documento vigente con su hash, para que el cliente lo devuelva al firmar. */
@@ -263,6 +265,76 @@ class ConsentimientoService {
 		}
 
 		return { bytes, nombre: path.basename(fila.pdf_path) }
+	}
+	/**
+	 * PDF del consentimiento firmado, para el panel: el texto exacto de la
+	 * versión aceptada, los datos de la persona, su firma y la evidencia.
+	 *
+	 * Antes de reproducir el texto se comprueba que su hash sea el que quedó en
+	 * el consentimiento: presentar como "firmado" un texto distinto del que la
+	 * persona aceptó es peor que no presentar nada.
+	 */
+	async pdfConsentimiento(codigoRegistro: string, consentimientoId: string) {
+		if (!/^\d+$/.test(consentimientoId)) throw new Error("Consent not found")
+
+		// Sin `raw`: CURP y correo se descifran en los getters de la instancia.
+		const donador = await db.RV_DONADOR.findOne({ where: { codigo_registro: codigoRegistro } })
+		if (!donador) throw new Error("Donador not found")
+
+		const fila = await db.RV_CONSENTIMIENTO.findByPk(consentimientoId, { raw: true })
+		// Un consentimiento de otra persona responde igual que uno inexistente.
+		if (!fila || Number(fila.donador_id) !== Number(donador.id)) throw new Error("Consent not found")
+
+		let documento: Awaited<ReturnType<typeof obtenerDocumento>>
+		try {
+			documento = await obtenerDocumento(fila.version_documento)
+		} catch {
+			throw new Error("Consent document missing")
+		}
+		if (documento.hash !== fila.hash_documento) throw new Error("Consent document mismatch")
+
+		let firmaPng: Buffer | null = null
+		let firmaFaltante = false
+		if (fila.firma_path) {
+			try {
+				const bytes = await fs.readFile(fila.firma_path)
+				firmaPng = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 ? bytes : null
+				firmaFaltante = firmaPng === null
+			} catch {
+				firmaFaltante = true
+			}
+		}
+
+		const bytes = await generarPdfConsentimiento({
+			donador: {
+				nombre: donador.nombre,
+				apellidoPat: donador.apellido_pat,
+				apellidoMat: donador.apellido_mat,
+				curp: donador.curp,
+				email: donador.email,
+				codigoRegistro: donador.codigo_registro,
+				fechaNacimiento: donador.fecha_nacimiento
+					? (donador.fecha_nacimiento as unknown) instanceof Date
+						? (donador.fecha_nacimiento as unknown as Date).toISOString().slice(0, 10)
+						: String(donador.fecha_nacimiento)
+					: null,
+			},
+			documento,
+			consentimiento: {
+				id: String(fila.id),
+				fechaAceptacion: new Date(fila.fecha_aceptacion),
+				ip: fila.ip_origen,
+				userAgent: fila.user_agent,
+			},
+			firmaPng,
+			firmaFaltante,
+		})
+
+		return {
+			bytes,
+			nombre: `consentimiento-${donador.codigo_registro}-${documento.version}.pdf`,
+			version: documento.version,
+		}
 	}
 }
 

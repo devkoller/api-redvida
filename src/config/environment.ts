@@ -176,6 +176,32 @@ export const environment = {
 		 */
 		maxJsonBytes: num(process.env.MAX_JSON_MB, 2) * 1024 * 1024,
 	},
+
+	/**
+	 * Constructor de páginas del sitio (módulo `sitio`, portado de Micrositios
+	 * de SIGMA). La biblioteca es PRIVADA: nunca se sirve como estático; toda
+	 * descarga pasa por la API, que solo entrega al público lo que está en la
+	 * vista `rv_sitio_v_archivo_publico`.
+	 */
+	sitio: {
+		root: resolveStorage(process.env.STORAGE_SITIO, "./storage/sitio"),
+		/** Tope por archivo de la biblioteca. No puede pasar de MAX_UPLOAD_MB (lo corta antes express-fileupload). */
+		maxFileMb: num(process.env.SITIO_MAX_ARCHIVO_MB, 50),
+		/**
+		 * Secreto de las URL firmadas con que el panel muestra borradores en `<img>`.
+		 * Sin él se genera uno al arrancar: las firmas caducan al reiniciar, que
+		 * solo obliga a recargar la pantalla.
+		 */
+		firmaSecreto: process.env.SITIO_FIRMA_SECRETO || "",
+		/** Segundos que la API pública guarda en memoria el sitio publicado. */
+		cacheSegundos: num(process.env.SITIO_CACHE_SEGUNDOS, 60),
+		/**
+		 * Dirección pública del sitio (sin diagonal final), p. ej. `https://redvidamx.mx`. La usa el
+		 * enlace para redes sociales para mandar a la persona a la página real. Sin ella se toma
+		 * el dominio configurado en el sitio o, en desarrollo, `http://localhost:5183`.
+		 */
+		urlPublica: (process.env.SITIO_URL_PUBLICA || "").replace(/\/+$/, ""),
+	},
 }
 
 /**

@@ -25,6 +25,11 @@ pnpm db:status
 | `013_cat_pregunta_elegibilidad` | Catálogo editable del cuestionario de elegibilidad (preguntas + reglas de descarte/diferimiento), sustituye a `elegibilidad.rules.ts` | — (nuevo tras la migración) |
 | `014_permiso_elegibilidad_config` | Permiso `elegibilidad:config` (administrar el cuestionario de elegibilidad), otorgado solo a `admin` | — (nuevo tras la migración) |
 | `015_quitar_permiso_cumplimiento_config` | Revierte la 012: quita `cumplimiento:config`. La pantalla que protegía no resultó ser lo que se necesitaba | — (nuevo tras la migración) |
+| `024_sitio_constructor` | Constructor de páginas del sitio (portado de Micrositios SIGMA): `rv_sitio`, páginas en árbol (= menú), versiones de solo inserción, biblioteca con dedup, bitácora de publicación, redirecciones y las vistas públicas `rv_sitio_v_*`. Siembra el sitio `redvida`. Después: `pnpm sitio:migrar-cms` (simulacro) y `pnpm sitio:migrar-cms --aplicar` para pasar «Inicio» y «Preguntas» del CMS anterior | — (nuevo tras la migración) |
+| `025_sitio_plantilla_pagina` | Columna `plantilla` en `rv_sitio_pagina` (`narrativa` = la landing con escena 3D, «Más información») y la vista `rv_sitio_v_pagina_publicada` con esa columna | — (nuevo tras la migración) |
+| `026_sitio_noticias` | Noticias: plantilla `noticia` y, en cada versión, `firma`, `fecha_nota` e `imagen_archivo_id` (portada / imagen al compartir); la vista pública las expone | — (nuevo tras la migración) |
+| `027_sitio_vistas` | Contador de vistas por página y día (`rv_sitio_vista`), para las noticias; sin datos de quien visita | — (nuevo tras la migración) |
+| `028_sitio_publicaciones` | Publicaciones del equipo: catálogo `rv_sitio_articulo` (enlaces a artículos, capítulos, ponencias…) ligado a los perfiles con `rv_sitio_articulo_autor`; vistas públicas `rv_sitio_v_articulo*` | — (nuevo tras la migración) |
 
 Es el **estado final** del esquema (los parches 11–17 ya están integrados).
 

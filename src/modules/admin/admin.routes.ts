@@ -3,6 +3,7 @@ import { Router } from "express"
 import { environment } from "@/config/environment"
 import { badRequest, callback, created, forbidden, notFound, ok, parsePagination, registrarAuditoria, clientIp } from "@/core"
 import { Responses } from "@/core"
+import consentimientoService from "@/modules/consentimiento/services/consentimiento.service"
 import adminService from "./services/admin.service"
 import auditoriaService from "./services/auditoria.service"
 import { requirePermission, verifyToken } from "@/middlewares"
@@ -68,6 +69,54 @@ router.get("/donadores/:codigo", verifyToken, requirePermission("donador:read"),
 			}
 		},
 	}),
+)
+
+/**
+ * PDF del consentimiento firmado (texto aceptado, firma y evidencia). Se
+ * entrega `inline` para que el panel lo muestre en un visor; no pasa por
+ * `callback()` porque responde binario. Cada consulta queda en la auditoría:
+ * el PDF lleva CURP, correo y firma.
+ */
+router.get(
+	"/donadores/:codigo/consentimientos/:id/pdf",
+	verifyToken,
+	requirePermission("donador:read"),
+	async (req, res) => {
+		try {
+			const { bytes, nombre, version } = await consentimientoService.pdfConsentimiento(
+				String(req.params.codigo),
+				String(req.params.id),
+			)
+			await registrarAuditoria({
+				usuario: req.auth,
+				accion: "consentimiento_pdf_consultado",
+				entidad: "rv_consentimiento",
+				entidadId: String(req.params.id),
+				datosDespues: { codigo_registro: String(req.params.codigo), version },
+				ip: clientIp(req),
+				ruta: req.originalUrl,
+				metodoHttp: req.method,
+			})
+			res.setHeader("Content-Type", "application/pdf")
+			res.setHeader("Content-Disposition", `inline; filename="${nombre}"`)
+			res.setHeader("Cache-Control", "no-store")
+			res.send(Buffer.from(bytes))
+		} catch (error) {
+			const mensaje = error instanceof Error ? error.message : ""
+			const conocidos: Record<string, [number, string]> = {
+				"Donador not found": [404, "No existe un donador con ese código de registro"],
+				"Consent not found": [404, "No se encontró ese consentimiento"],
+				"Consent document missing": [409, "No se encontró archivada la versión del documento que se firmó"],
+				"Consent document mismatch": [
+					409,
+					"El texto archivado de esa versión no coincide con el que se firmó; no se puede reproducir",
+				],
+			}
+			const [status, texto] = conocidos[mensaje] ?? [500, undefined]
+			if (status === 500) console.error("[admin.consentimiento.pdf]", error)
+			res.status(status).send(new Responses({ status, message: texto }).getResponse())
+		}
+	},
 )
 
 /** Suspender, dar de baja o reactivar. El motivo es obligatorio. */

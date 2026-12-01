@@ -26,7 +26,15 @@
 		"carga:sembrar": "tsx src/scripts/carga/sembrar.ts",
 		"carga": "tsx src/scripts/carga/ejecutar.ts",
 		"cifrado:migrar": "tsx src/scripts/migrar-cifrado.ts",
-		"cifrado:llave": "tsx -e \"import(process.cwd()+'/src/core/utils/cifrado.ts').then(m=>console.log(m.generarLlave()))\""
+		"cifrado:llave": "tsx -e \"import(process.cwd()+'/src/core/utils/cifrado.ts').then(m=>console.log(m.generarLlave()))\"",
+		"test:sitio": "tsx --test src/modules/sitio/**/*.test.ts",
+		"test:consentimiento": "tsx --test src/modules/consentimiento/**/*.test.ts",
+		"bloques:build": "pnpm --dir ../paquetes/bloques build",
+		"sitio:migrar-cms": "tsx src/scripts/migrar-cms-a-sitio.ts",
+		"sitio:quienes-somos": "tsx src/scripts/sitio-quienes-somos.ts",
+		"sitio:perfiles-ejemplo": "tsx src/scripts/sitio-perfiles-ejemplo.ts",
+		"sitio:noticias-ejemplo": "tsx src/scripts/sitio-noticias-ejemplo.ts",
+		"sitio:publicaciones-ejemplo": "tsx src/scripts/sitio-publicaciones-ejemplo.ts"
 	},
 	"_moduleAliases": {
 		"@": "dist"
@@ -43,14 +51,17 @@
 		]
 	},
 	"dependencies": {
+		"@redvida/bloques": "link:../paquetes/bloques",
 		"bcryptjs": "^3.0.2",
 		"cors": "^2.8.5",
+		"domhandler": "^5.0.3",
 		"dotenv": "^16.5.0",
 		"express": "^5.1.0",
 		"express-fileupload": "^1.5.1",
 		"express-rate-limit": "^7.5.1",
 		"fast-xml-parser": "^5.10.1",
 		"helmet": "^8.1.0",
+		"htmlparser2": "^10.1.0",
 		"jsonwebtoken": "^9.0.2",
 		"module-alias": "^2.2.3",
 		"mssql": "^11.0.2",

@@ -1,7 +1,6 @@
 import { Router } from "express"
 
 import Catalogos from "@/modules/catalogos/catalogos.routes"
-import Cms, { contenidoPublicoRouter } from "@/modules/cms/cms.routes"
 import Consentimiento from "@/modules/consentimiento/consentimiento.routes"
 import Arco from "@/modules/cumplimiento/arco.routes"
 import Cumplimiento from "@/modules/cumplimiento/cumplimiento.routes"
@@ -16,6 +15,7 @@ import Hla from "@/modules/hla/hla.routes"
 import Muestras from "@/modules/hla/muestras.routes"
 import Citas from "@/modules/citas/citas.routes"
 import Portal from "@/modules/portal/portal.routes"
+import Sitio from "@/modules/sitio/sitio.routes"
 import Health from "./health.routes"
 
 /**
@@ -47,10 +47,9 @@ router.use("/muestras", Muestras)
 router.use("/compatibilidad", Compatibilidad)
 router.use("/admin", Admin)
 
-// Sprint 7 — CMS
-router.use("/cms", Cms)
-// Ruta pública del contenido: cacheable y sin autenticación.
-router.use("/contenido", contenidoPublicoRouter)
+// Sprint 7 — CMS. Retirado en RV-12: todo el contenido del sitio, incluida la
+// landing con escena 3D («Más información»), se arma con el constructor (`/sitio`).
+// Las tablas rv_cms_* se conservan (historia); `modules/cms` solo lo usan scripts.
 
 // Sprint 8 — Seguridad, RBAC y cumplimiento
 router.use("/auth", Auth)
@@ -65,5 +64,10 @@ router.use("/admin", Roles)
 
 // RV-11 — Administración del cuestionario de elegibilidad
 router.use("/admin", ElegibilidadAdmin)
+
+// RV-12 — Constructor de páginas del sitio (portado de Micrositios SIGMA).
+// `/sitio/publico/*` es la superficie pública (solo GET, solo lo publicado);
+// el resto exige sesión y los permisos `cms:*`.
+router.use("/sitio", Sitio)
 
 export default router

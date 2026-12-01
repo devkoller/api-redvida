@@ -9,6 +9,9 @@
  *   node scripts/db-migrate.js              aplica las pendientes
  *   node scripts/db-migrate.js --status     lista aplicadas y pendientes
  *   node scripts/db-migrate.js --dry-run    ejecuta todo y hace ROLLBACK (valida el DDL)
+ *   node scripts/db-migrate.js --solo=025_x.sql   aplica SOLO ese archivo (si está pendiente)
+ *   node scripts/db-migrate.js --marcar=024_x.sql registra como aplicado un archivo que se
+ *                                           corrió a mano (SSMS), SIN ejecutarlo
  *   node scripts/db-migrate.js --reset --confirm=<NombreBase>
  *                                           borra SOLO los objetos rv_* / vw_rv_* de dbo
  *
@@ -31,6 +34,9 @@ const soloEstado = args.includes("--status")
 const dryRun = args.includes("--dry-run")
 const reset = args.includes("--reset")
 const confirmar = (args.find((a) => a.startsWith("--confirm=")) || "").split("=")[1]
+const valor = (nombre) => (args.find((a) => a.startsWith(`--${nombre}=`)) || "").slice(nombre.length + 3)
+const solo = valor("solo")
+const marcar = valor("marcar")
 
 const config = {
 	server: process.env.DB_HOST || "localhost",
@@ -162,6 +168,18 @@ async function main() {
 		if (soloEstado) {
 			for (const f of archivos()) console.log(`  ${hechas.has(f) ? "aplicada " : "PENDIENTE"}  ${f}`)
 			return
+		}
+		for (const nombre of [solo, marcar].filter(Boolean)) {
+			if (!archivos().includes(nombre)) throw new Error(`No existe migrations/${nombre}`)
+		}
+		if (marcar) {
+			if (hechas.has(marcar)) return console.log(`[db:migrate] ${marcar} ya estaba registrada`)
+			await pool.request().input("n", sql.NVarChar(200), marcar).query(`INSERT INTO dbo.${TABLA} (nombre) VALUES (@n)`)
+			return console.log(`[db:migrate] ${marcar} registrada como aplicada (no se ejecutó)`)
+		}
+		if (solo) {
+			if (hechas.has(solo)) return console.log(`[db:migrate] ${solo} ya estaba aplicada`)
+			return dryRun ? await simular(pool, [solo]) : await aplicar(pool, solo)
 		}
 		if (!pendientes.length) return console.log("[db:migrate] al día, nada que aplicar")
 
