@@ -26,7 +26,7 @@ Los accesos y las consultas quedan registrados en la bitácora de auditoría.
 | Rol | Qué puede hacer |
 |---|---|
 | `admin` | Todo. Verificación en dos pasos **obligatoria** |
-| `operador_registro` | Consultar y editar el padrón, ver el tablero |
+| `operador` | Consultar y editar el padrón, ver el tablero |
 | `validador_clinico` | Padrón, HLA y búsquedas de compatibilidad. Dos pasos **obligatorio** |
 | `editor_contenido` | Solo el sitio web. **No ve nada del padrón** |
 | `oficial_privacidad` | Padrón, derechos ARCO, auditoría y retención |

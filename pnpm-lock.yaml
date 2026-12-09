@@ -608,7 +608,7 @@ packages:
     resolution: {integrity: sha512-dQK2FUMQtowVP00mtIksrlZhdFXQZPC+taih1q4CvPZ5vqdxR/LKBaFg0oAfzd1GlHZXXSPdQfzQnt+ViGvEIQ==}
 
   '@redvida/bloques@file:vendor/redvida-bloques-1.0.0.tgz':
-    resolution: {integrity: sha512-Y7abHlA7EZdA08NZdl61VO6tL8N31UEt4T/KoduerSeHxHl5CwtJdnFVnNB6N/1puNbfg8FhtWScf9c2mNG8fg==, tarball: file:vendor/redvida-bloques-1.0.0.tgz}
+    resolution: {integrity: sha512-s0u6+JDOapFUWdmFpNAmEFXjWzEltGeoga0yPVo/HABZ1Vx4vLrKTiNHDCqQWacxsMg8ejbG2TSpTGIJIvztdg==, tarball: file:vendor/redvida-bloques-1.0.0.tgz}
     version: 1.0.0
     engines: {node: '>=24 <25'}
     peerDependencies:
