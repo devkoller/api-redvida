@@ -29,7 +29,7 @@
 		"cifrado:llave": "tsx -e \"import(process.cwd()+'/src/core/utils/cifrado.ts').then(m=>console.log(m.generarLlave()))\"",
 		"test:sitio": "tsx --test src/modules/sitio/**/*.test.ts",
 		"test:consentimiento": "tsx --test src/modules/consentimiento/**/*.test.ts",
-		"bloques:build": "pnpm --dir ../paquetes/bloques build",
+		"bloques:build": "pnpm --dir ../paquetes/bloques pack:vendor && pnpm install",
 		"sitio:migrar-cms": "tsx src/scripts/migrar-cms-a-sitio.ts",
 		"sitio:quienes-somos": "tsx src/scripts/sitio-quienes-somos.ts",
 		"sitio:perfiles-ejemplo": "tsx src/scripts/sitio-perfiles-ejemplo.ts",
@@ -51,7 +51,7 @@
 		]
 	},
 	"dependencies": {
-		"@redvida/bloques": "link:../paquetes/bloques",
+		"@redvida/bloques": "file:./vendor/redvida-bloques-1.0.0.tgz",
 		"bcryptjs": "^3.0.2",
 		"cors": "^2.8.5",
 		"domhandler": "^5.0.3",
